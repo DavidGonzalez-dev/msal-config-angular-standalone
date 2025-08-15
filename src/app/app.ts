@@ -1,12 +1,12 @@
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { RouterLink, RouterOutlet } from '@angular/router';
 import { MSAL_GUARD_CONFIG, MsalBroadcastService, MsalGuardConfiguration, MsalService } from '@azure/msal-angular';
 import { EventMessage, EventType, InteractionStatus, RedirectRequest } from '@azure/msal-browser';
-import { filter, Subject, take, takeUntil } from 'rxjs';
+import { filter, Subject, takeUntil, tap } from 'rxjs';
 
 @Component({
   selector: 'app-root',
-  imports: [RouterOutlet],
+  imports: [RouterOutlet, RouterLink],
   templateUrl: './app.html',
 })
 export class AppComponent implements OnInit, OnDestroy {
@@ -28,9 +28,12 @@ export class AppComponent implements OnInit, OnDestroy {
 
   // On initialization of the page, display the page elements based on the user state
   ngOnInit(): void {
+
+    // Monitorizing auth state for secure UI update
     this.msalBroadcastService.inProgress$
       .pipe(
         filter((status: InteractionStatus) => status === InteractionStatus.None),
+        tap(event => console.log(event)),
         takeUntil(this._destroying$)
       )
       .subscribe(() => {
@@ -46,6 +49,22 @@ export class AppComponent implements OnInit, OnDestroy {
         this.tokenExpiration = (msg.payload as any).expiresOn;
         localStorage.setItem('tokenExpiration', this.tokenExpiration);
       });
+
+    // Is the replacement for MsalRedirectComponent in the modern bootsrap of the application
+    this.authService.handleRedirectObservable().subscribe({
+      next: (result) => {
+        if (result) {
+          console.log('🎯 Redirect Result:', result);
+          console.log('🆔 Account:', result.account);
+          console.log('🔑 Access Token:', result.accessToken);
+        } else {
+          console.log('ℹ️ No redirect result (normal page load)');
+        }
+      },
+      error: (error) => {
+        console.error('❌ Redirect Error:', error);
+      }
+    });
   }
 
   // Log the user in and redirect them if MSAL provides a redirect URI otherwise go to the default URI
