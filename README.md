@@ -1,59 +1,100 @@
-# AzureAuthSpaAngularConfig
+## Azure MSAL Config for Modern Angular (Standalone)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 20.1.1.
+This project provides a ready-to-use configuration for integrating Microsoft Authentication Library (MSAL) with modern Angular (v17+) applications using standalone APIs and best practices.
 
-## Development server
+## Features
+- **MSAL Integration**: Easily add Microsoft authentication to your Angular app.
+- **Environment-based Config**: Securely manage sensitive values using Angular environments.
+- **Interceptor & Guard**: Protect routes and automatically attach tokens to API requests.
+- **Production-ready**: Works with static hosting providers like Vercel, Netlify, Azure Static Web Apps, etc.
 
-To start a local development server, run:
+---
 
-```bash
-ng serve
+## Project Structure
+```
+src/
+	app/
+		config/
+			auth.config.ts      # MSAL configuration factories
+			app.config.ts       # (Your app-specific config)
+		models/
+		components/
+	environments/
+		environment.ts        # Development environment variables
+		environment.prod.ts   # Production environment variables
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+---
 
-## Code scaffolding
+## How to Use in Your Angular Project
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+### 1. **Copy the Config Files**
+- Copy `src/app/config/auth.config.ts` and any related config files into your project.
+- Adjust import paths as needed.
 
-```bash
-ng generate component component-name
+### 2. **Set Up Environment Variables**
+- Edit `src/environments/environment.ts` and `environment.prod.ts`:
+
+```typescript
+export const environment = {
+	production: false,
+	mlsAuthConfig: {
+		clientId: 'YOUR_CLIENT_ID',
+		authority: 'https://login.microsoftonline.com/YOUR_TENANT_ID',
+		redirectUri: 'http://localhost:4200',
+		// ...other MSAL config
+	}
+};
 ```
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+- For production, update `environment.prod.ts` with your live values.
 
-```bash
-ng generate --help
+### 3. **Register MSAL in Your App**
+- In your `main.ts` or app bootstrap, import and provide the MSAL config:
+
+```typescript
+import { provideMsal, MSAL_INSTANCE, MSAL_GUARD_CONFIG, MSAL_INTERCEPTOR_CONFIG } from '@azure/msal-angular';
+import { MSALInstanceFactory, MSALGuardConfigFactory, MSALInterceptorConfigFactory } from './app/config/auth.config';
+
+bootstrapApplication(AppComponent, {
+	providers: [
+		provideMsal(),
+		{ provide: MSAL_INSTANCE, useFactory: MSALInstanceFactory },
+		{ provide: MSAL_GUARD_CONFIG, useFactory: MSALGuardConfigFactory },
+		{ provide: MSAL_INTERCEPTOR_CONFIG, useFactory: MSALInterceptorConfigFactory },
+		// ...other providers
+	]
+});
 ```
 
-## Building
+### 4. **Protect Routes and Use Interceptor**
+- Use the MSAL guard in your route definitions to protect routes.
+- The interceptor will automatically attach tokens to protected resource requests.
 
-To build the project run:
+### 5. **Deploying to Vercel or Other Hosts**
+- Angular environment variables are set at build time. Use scripts or CI/CD to inject secrets if needed.
+- For runtime config, consider loading a JSON config from `assets/` at app startup.
 
-```bash
-ng build
+---
+
+## Example: Protecting a Route
+```typescript
+import { MsalGuard } from '@azure/msal-angular';
+
+export const routes = [
+	{ path: 'profile', component: ProfileComponent, canActivate: [MsalGuard] },
+	// ...other routes
+];
 ```
 
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
+---
 
-## Running unit tests
+## Resources
+- [MSAL Angular Docs](https://github.com/AzureAD/microsoft-authentication-library-for-js/tree/dev/lib/msal-angular)
+- [Angular Standalone APIs](https://angular.dev/guide/standalone-components)
+- [Vercel Environment Variables](https://vercel.com/docs/projects/environment-variables)
 
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
+---
 
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+## License
+MIT
