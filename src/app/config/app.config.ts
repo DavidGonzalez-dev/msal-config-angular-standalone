@@ -11,7 +11,7 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes),
-    provideHttpClient(withInterceptorsFromDi()),
+    provideHttpClient(withInterceptorsFromDi()), // Need to use class based interceptors like Msal Interceptor
 
     // MSALConfig
     {provide: HTTP_INTERCEPTORS, useClass: MsalInterceptor, multi: true},

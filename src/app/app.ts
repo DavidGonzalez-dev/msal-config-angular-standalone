@@ -1,5 +1,5 @@
 import { Component, inject, OnDestroy, OnInit, signal } from '@angular/core';
-import { RouterLink, RouterOutlet } from '@angular/router';
+import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { MSAL_GUARD_CONFIG, MsalBroadcastService, MsalGuardConfiguration, MsalService } from '@azure/msal-angular';
 import { EventMessage, EventType, InteractionStatus, RedirectRequest } from '@azure/msal-browser';
 import { filter, Subject, takeUntil, tap } from 'rxjs';
@@ -15,6 +15,8 @@ export class AppComponent implements OnInit, OnDestroy {
   msalGuardConfig = inject(MSAL_GUARD_CONFIG as any) as MsalGuardConfiguration
   authService = inject(MsalService)
   msalBroadcastService = inject(MsalBroadcastService)
+  router = inject(Router)
+
   tokenExpiration: string = ''
   loginDisplay: boolean = false;
 
@@ -33,10 +35,13 @@ export class AppComponent implements OnInit, OnDestroy {
     this.msalBroadcastService.inProgress$
       .pipe(
         filter((status: InteractionStatus) => status === InteractionStatus.None),
-        tap(event => console.log(event)),
         takeUntil(this._destroying$)
       )
       .subscribe(() => {
+        const isLoggedIn = this.authService.instance.getAllAccounts().length > 0;
+        if (isLoggedIn && this.router.url === '/') {
+          this.router.navigate(['/profile']);
+        }
         this.setLoginDisplay()
       })
 
@@ -54,11 +59,7 @@ export class AppComponent implements OnInit, OnDestroy {
     this.authService.handleRedirectObservable().subscribe({
       next: (result) => {
         if (result) {
-          console.log('🎯 Redirect Result:', result);
-          console.log('🆔 Account:', result.account);
-          console.log('🔑 Access Token:', result.accessToken);
-        } else {
-          console.log('ℹ️ No redirect result (normal page load)');
+          this.router.navigate(['/profile'])
         }
       },
       error: (error) => {
@@ -70,15 +71,15 @@ export class AppComponent implements OnInit, OnDestroy {
   // Log the user in and redirect them if MSAL provides a redirect URI otherwise go to the default URI
   login() {
     if (this.msalGuardConfig.authRequest) {
-      this.authService.loginRedirect({ ...this.msalGuardConfig.authRequest } as RedirectRequest);
+      this.authService.loginRedirect({ redirectUri: window.location.origin } as RedirectRequest)
     } else {
-      this.authService.loginRedirect();
+      this.authService.loginRedirect({ redirectUri: window.location.origin } as RedirectRequest);
     }
   }
 
   // Log the user out
   logout() {
-    this.authService.logoutRedirect()
+    this.authService.logoutRedirect({ redirectUri: window.location.origin } as RedirectRequest)
   }
 
   // ngOnDestroy lifecycle hook
