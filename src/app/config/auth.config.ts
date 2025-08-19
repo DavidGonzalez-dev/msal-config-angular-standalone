@@ -1,4 +1,4 @@
-import { BrowserCacheLocation, InteractionType, PublicClientApplication } from "@azure/msal-browser";
+import { BrowserCacheLocation, InteractionType, LogLevel, PublicClientApplication } from "@azure/msal-browser";
 import { environment } from "../../enviroments/enviroment";
 import { MsalGuardConfiguration, MsalInterceptorConfiguration } from "@azure/msal-angular";
 
@@ -16,7 +16,7 @@ export function MSALInstanceFactory() {
                 loggerCallback: (level, message) => {
                     console.log(`MSAL [${level}]: ${message}`);
                 },
-                logLevel: 3
+                logLevel: LogLevel.Verbose
             }
         }
     })
@@ -25,7 +25,7 @@ export function MSALInstanceFactory() {
 // MSAL Interceptor is required to request access tokens in order to access the protected resource (Graph)
 export function MSALInterceptorConfigFactory(): MsalInterceptorConfiguration {
     const protectedResourceMap = new Map<string, Array<string>>()
-    protectedResourceMap.set("https://graph.microsoft.com/v1.0/me", ["user.read"]);
+    protectedResourceMap.set("https://graph.microsoft.com/v1.0/", ["User.Read"]);
 
     return {
         interactionType: InteractionType.Redirect,
